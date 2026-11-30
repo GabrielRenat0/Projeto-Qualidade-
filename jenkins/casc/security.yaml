@@ -11,8 +11,8 @@ jenkins:
         - id: "${JENKINS_ADMIN_ID}"
           password: "${JENKINS_ADMIN_PASSWORD}"
   authorizationStrategy:
-    loggedInUsersCanDoAnything:
-      allowAnonymousRead: false
+    loggedInUsersCanDoAnything: #qualquer usuário logado pode fazer tudo
+      allowAnonymousRead: false # quem não fez login não vê nada
 
 unclassified:
   location:

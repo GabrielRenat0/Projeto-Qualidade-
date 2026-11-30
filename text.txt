@@ -1,0 +1,104 @@
+RELATÓRIO DE AUDITORIA — PROJETO QUALIDADE (NP2)
+Data: 16/11/2026
+Versão auditada: main no commit 0a38bc3
+
+Escopo: código, configuração, documentação e execução de ponta a ponta, comparados com o PLANO_NP2. A auditoria foi só de leitura: nada foi alterado no repositório, os testes rodaram numa cópia, e tudo o que foi criado no Docker foi removido no fim.
+
+
+RESUMO
+
+A esteira funciona de ponta a ponta, inclusive com e-mail real pelo Gmail, e cumpre o PLANO_NP2 nos itens dos quatro integrantes. Nenhum teste falhou. Faltam a tag v2.0.0, a confirmação de que os e-mails chegaram às caixas de entrada e alguns ajustes pequenos, listados no fim.
+
+
+1. STATUS DA EXECUÇÃO
+
+[OK] Dependências: num venv novo, só com o requirements.txt, as 6 dependências diretas instalaram nas versões fixadas, sem conflitos no pip check.
+[OK] Suíte completa (pytest --junitxml=reports/junit.xml): 222 passed (23 execuções dos TCs e 199 unitários), cobertura de 99,20%, gate de 90% cumprido, nenhum aviso.
+[OK] Comandos parciais do README: -m unit --no-cov (199), -m valid --no-cov (11), -m invalid --no-cov (12) e --no-cov -k tc003 (1).
+[OK] Relatório consolidado: grupos com o nome de cada integrante e os unitários num grupo próprio, sem nenhum "Não classificado".
+[OK] Pacote (python -m build): .tar.gz e wheel da versão 2.0.0, sem avisos. O pytest rodado de dentro do .tar.gz extraído dá 222 passed.
+[OK] docker compose up -d --build, com um .env real: jenkins, mailpit e reports no ar e tests com Exited (0), com 222 passed e 99,22%.
+[OK] O .env não entra na imagem do tests: o .dockerignore funciona.
+[OK] E-mail real pelo Gmail: 3 e-mails aceitos pelo Gmail, sem erro no relay, enviados para o Gabriel Renato e o Ian:
+     - [SUCCESS] projeto-qualidade (tests container);
+     - [FAILURE] projeto-qualidade (tests container), com a API apontada para um endereço inválido: 23 falhas, e o container saiu com 1, o código da suíte;
+     - [SUCCESS] projeto-qualidade #2 (Jenkins).
+     Os três trazem o resumo dos testes e da cobertura no corpo e o report.html anexado.
+[OK] Jenkins com a imagem do Docker Hub (digest b6274d50): job criado por código, acesso anônimo bloqueado (403) e build da main em SUCCESS, com 222 testes, pacote com fingerprint e e-mail no post.
+[OK] Página de relatórios (localhost:8081): os 4 relatórios abrem, e o volume é só para leitura no nginx.
+[OK] k6 (bônus): 840 checks, 100% de acerto, 0% de erro e p(95) de 39,5 ms; o painel e o JSON aparecem no 8081.
+[OK] Persistência (docker compose down e depois up -d): builds, artefatos, e-mails e relatórios continuam lá.
+[NÃO TESTADO] O teste de estresse do k6; só o de carga rodou.
+
+
+2. ADERÊNCIA AO PLANO_NP2
+
+Fabio (A): completo.
+- Kickoff: tag v1.0.0 com release, sem GitHub Actions, reports fora do git, .gitignore e .gitattributes.
+- Esqueleto do Compose e .env.example.
+- Imagem do Jenkins e Dockerfile da suíte, com tags fixas e sem root.
+- Testes do Compose, que também barram o docker.sock e o env_file.
+- Anexo do relatório no e-mail, k6, seção Docker e declaração de IA.
+
+Gabriel Renato (B): completo, com uma ressalva.
+- Jenkinsfile (Setup, Test, Build e arquivamento), pacote 2.0.0, serviço reports, gate de 90%, API_BASE_URL, resumo no e-mail, teste da configuração do Jenkins, declaração e linha da tabela de IA.
+- Ressalva: a tabela de testes unitários da seção "Testes e cobertura" está desatualizada (item 1 dos pontos de atenção).
+
+Gabriel Baldoni (C): completo, com a pendência da Fase 4.
+- README e docs/np1, serviço jenkins, jobs.yaml, reporting.py e testes do helpers.py, os dois com 100% de cobertura.
+- Imagem pública no Docker Hub, com a 1.0.0 igual à latest e atualizada.
+- Origem no assunto do e-mail, envio pelo container tests, seção Jenkins e declaração de IA.
+- Pendente: a tag v2.0.0 com a release "Entrega da NP2".
+
+Ian (D): completo.
+- Script de e-mail só com a biblioteca padrão (99% de cobertura).
+- mailpit com o relay para o Gmail funcionando de verdade, e security.yaml.
+- E-mail no post e depends_on do Jenkins, teste contra e-mail fixo, seções principais do README, seção E-mail e tabela de IA.
+
+Contrato e regras:
+- Serviços, portas, volumes, imagem, plugins fixados, job, comando de testes, relatórios, pacote e variáveis conferem.
+- Nada de segredo versionado, sem GitHub Actions e sem docker.sock.
+- Os 30 PRs da NP2 entraram com merge commit e com aprovação de outro integrante.
+- Exceção: o commit 0a38bc3 entrou direto na main, sem PR.
+
+
+3. PONTOS DE ATENÇÃO
+
+Prioridade média
+
+1. Seção "Testes e cobertura" do README (Gabriel Renato): a tabela de testes unitários não lista o test_compose_config.py nem o test_compose_security.py, que entraram depois, no #46. A correção são duas linhas.
+
+2. Build automático na primeira subida (job e seção Jenkins, Gabriel Baldoni): com o jenkins_home vazio, o polling dispara sozinho o build #1 ("Started by an SCM change") e manda um e-mail para os destinatários reais. Isso não está documentado no README. Na defesa, o build manual vira o #2.
+
+3. Falha do Gmail não aparece no pipeline (e-mail, Ian): se o Gmail recusar o login, o script diz "sent" e o build fica SUCCESS, porque quem recebeu a mensagem foi o mailpit. A recusa só aparece em "docker compose logs mailpit". Na defesa, confirmar pela caixa de entrada e pelo log do mailpit.
+
+4. API_BASE_URL não chega ao Jenkins (serviço jenkins no Compose, Gabriel Baldoni; a variável é do Gabriel Renato): o pipeline sempre testa o JSONPlaceholder, mesmo mudando o .env.
+
+5. Processo: o commit 0a38bc3 (declaração do Fabio) entrou direto na main, sem PR. O conteúdo está certo, mas a regra combinada era integrar só por PR.
+
+Prioridade baixa
+
+6. README, seção Execução (Ian): "pytest -m unit" aparece sem o --no-cov. Passa hoje (93,6%), mas o resto do README orienta usar --no-cov nos comandos parciais.
+
+7. README, seção E-mail (Ian): diz que o script usa "só smtplib, email e argparse", mas hoje ele também usa xml.etree, pathlib e dataclasses. Sugestão: "só a biblioteca padrão".
+
+8. docker-compose.yml (Fabio): o comentário do topo ainda descreve os placeholders do esqueleto.
+
+9. README, seção Docker (Fabio): 6 linhas com espaços sobrando no fim (linhas 462, 466, 484, 485, 500 e 501).
+
+10. Serviço reports (Gabriel Renato): publicado em 0.0.0.0:8081, enquanto o Jenkins e o Mailpit ficam só em localhost. Sugestão: 127.0.0.1:8081.
+
+11. Commit 83cde5e: a mensagem ficou como o próprio comando (git commit -m "..."). Fica só o registro, porque corrigir exigiria reescrever a main.
+
+12. Só as dependências diretas estão fixadas no requirements.txt; as indiretas podem mudar de versão entre instalações.
+
+Processo
+
+- As revisões aconteceram em duplas (Fabio e Ian; Gabriel Renato e Gabriel Baldoni), e não no rodízio do plano.
+- Três PRs que mexeram no Compose (#30, #33 e #38) não passaram pelo Fabio, como o plano pedia.
+
+
+4. PENDÊNCIAS ANTES DA ENTREGA
+
+- Tag v2.0.0 com a release "Entrega da NP2" (Gabriel Baldoni).
+- Gabriel Renato e Ian: confirmar se os 3 e-mails do teste chegaram. Olhar também o spam e marcar como "não é spam".
